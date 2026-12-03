@@ -10,3 +10,6 @@ observers:
 route:
   hostnames: [dev.bxmesh.net]
   noindex: true
+
+# Pod priority: a dev copy gives way first, apps-yield (the owner, 3 December 2026).
+priorityClassName: apps-yield

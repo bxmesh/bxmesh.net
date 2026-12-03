@@ -22,6 +22,10 @@ spec:
         {{- include "bxmesh.labels" . | nindent 8 }}
         app.kubernetes.io/name: observers
     spec:
+      {{- /* The pods' PriorityClass (values: priorityClassName). */}}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
       automountServiceAccountToken: false
       securityContext:
         {{- include "bxmesh.podSecurity" (dict "uid" 10001) | nindent 8 }}

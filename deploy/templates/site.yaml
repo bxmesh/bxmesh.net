@@ -27,6 +27,10 @@ spec:
         app.kubernetes.io/name: site
         {{- with include "bxmesh.instanceLabel" . }}{{ . | nindent 8 }}{{- end }}
     spec:
+      {{- /* The pods' PriorityClass (values: priorityClassName). */}}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
       automountServiceAccountToken: false
       # Stopping a pod without failing a request. A pod being stopped (a rollout, a drain) leaves
       # the Service at once, but the gateway's Envoys hear of it a moment later and can still send
