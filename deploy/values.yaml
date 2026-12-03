@@ -26,13 +26,15 @@ site:
   # cores: 1 and memory: 128 in services.yml, kept as the limits. The CPU request is the allowance
   # from its use over the 7 days to 24 November 2026 (three pods: p95 0m, max 1m); the autoscaler
   # scales on its own plain figure, above. Memory max 47 MiB.
+  # Memory from 3 December 2026 (the owner): the request at its average working set, the limit at
+  # its peak plus a fifth (figures in the pull request).
   resources:
     requests:
       cpu: 25m
-      memory: 64Mi
+      memory: 48Mi
     limits:
       cpu: "1"
-      memory: 128Mi
+      memory: 64Mi
 
 # The backbone list on /repeaters/ (backbone/backbone.py), beside nginx in each site pod.
 backbone:
@@ -42,13 +44,15 @@ backbone:
   corescopeUrl: https://corescope.bxmesh.net
   intervalSeconds: 600
   # Memory request from its use over the 7 days to 24 November 2026: max 33 MiB, plus a fifth.
+  # Memory from 3 December 2026 (the owner): the request at its average working set, the limit at
+  # its peak plus a fifth (figures in the pull request).
   resources:
     requests:
       cpu: 10m
-      memory: 48Mi
+      memory: 32Mi
     limits:
       cpu: 200m
-      memory: 64Mi
+      memory: 48Mi
 
 # The observers app: apply for an MQTT login (/join), approvals (/admin, behind Cloudflare Access).
 # Exactly one pod, never two at once: one SQLite file and one poller. Off on the dev site and the
@@ -62,13 +66,15 @@ observers:
   # cores: 1 and memory: 256 in services.yml, kept as the limits. Memory requested from its use on
   # cluster-02 (2-3 November 2026, 16.5 h: p95 83 MiB, max 84 MiB). CPU request from the 7 days to
   # 24 November 2026: p95 1m, max 1m.
+  # Memory from 3 December 2026 (the owner): the request at its average working set, the limit at
+  # its peak plus a fifth (figures in the pull request).
   resources:
     requests:
       cpu: 20m
-      memory: 128Mi
+      memory: 96Mi
     limits:
       cpu: "1"
-      memory: 256Mi
+      memory: 112Mi
   # Non-secret settings (services.yml's env), now on bxmesh.net's own paths.
   env:
     # EMQX's REST API, in CoreScope's namespace (corescope.bxmesh.net's chart, Service emqx).
@@ -191,3 +197,8 @@ backups:
       requests: {cpu: 100m, memory: 256Mi}
       # The same CPU limit as the movers: it bounds restic's workers.
       limits: {cpu: "2", memory: 2Gi}
+
+# Pod priority (cluster-platform priority-classes/): the public site and its observers app at
+# apps-critical, above the other apps (the owner, 3 December 2026). values-dev.yaml and
+# values-preview.yaml set their own.
+priorityClassName: apps-critical

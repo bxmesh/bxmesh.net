@@ -11,3 +11,6 @@ observers:
 route:
   hostnames: []  # set per pull request: pr-<number>.bxmesh.net
   noindex: true
+
+# Pod priority: a preview gives way first, apps-yield, as dev (the owner, 3 December 2026).
+priorityClassName: apps-yield
