@@ -197,3 +197,8 @@ backups:
       requests: {cpu: 100m, memory: 256Mi}
       # The same CPU limit as the movers: it bounds restic's workers.
       limits: {cpu: "2", memory: 2Gi}
+
+# Pod priority (cluster-platform priority-classes/): the public site and its observers app at
+# apps-critical, above the other apps (the owner, 3 December 2026). values-dev.yaml and
+# values-preview.yaml set their own.
+priorityClassName: apps-critical
