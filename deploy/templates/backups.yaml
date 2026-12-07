@@ -174,13 +174,21 @@ spec:
                   set -euo pipefail
                   # The first Sunday only. The image has no time-zone data, so Sydney's date is
                   # UTC's twelve hours on: 05:00 in Sydney is 18:00 or 19:00 UTC the day before.
+                  # FORCE_RUN=true runs it on any day, for a run by hand: kubectl create job
+                  # --from=cronjob/<name> --dry-run=client -o yaml, the variable added, then create.
                   day=$(date -u -d '+12 hours' +%-d)
-                  if [ "$day" -gt 7 ]; then
+                  if [ "$day" -gt 7 ] && [ "${FORCE_RUN:-}" != true ]; then
                     echo "restore-test: day $day of the month in Sydney, not the first Sunday: nothing to test"
                     exit 0
                   fi
                   # The test's Lease (above): lease <holder> [now], through the Kubernetes API with
-                  # the pod's own token. Python's standard library only.
+                  # the pod's own token. Python's standard library only. Argo CD never makes a Lease
+                  # (coordination.k8s.io Leases are in its resource.exclusions), so the test makes its
+                  # own: first a server-side apply of the Lease's name and label alone, under its own
+                  # field manager, which makes it if it's missing and otherwise changes nothing, then
+                  # the merge patch of its spec. The Role (cluster-platform argocd/enrolment) allows
+                  # create and patch of this one name. Without this, the first real runs, on
+                  # 6 December 2026, failed: the Lease was never there (404).
                   cat > /tmp/lease.py <<'PY'
                   import datetime, json, ssl, sys, urllib.request
                   sa = "/var/run/secrets/kubernetes.io/serviceaccount"
@@ -189,12 +197,17 @@ spec:
                   spec = {"holderIdentity": holder}
                   if sys.argv[3:] == ["now"]:
                       spec["renewTime"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-                  req = urllib.request.Request(
-                      f"https://kubernetes.default.svc/apis/coordination.k8s.io/v1/namespaces/{ns}/leases/{name}",
-                      data=json.dumps({"spec": spec}).encode(), method="PATCH",
-                      headers={"Content-Type": "application/merge-patch+json",
-                               "Authorization": "Bearer " + open(f"{sa}/token").read().strip()})
-                  urllib.request.urlopen(req, timeout=30, context=ssl.create_default_context(cafile=f"{sa}/ca.crt")).read()
+                  url = f"https://kubernetes.default.svc/apis/coordination.k8s.io/v1/namespaces/{ns}/leases/{name}"
+                  token = open(f"{sa}/token").read().strip()
+                  ctx = ssl.create_default_context(cafile=f"{sa}/ca.crt")
+                  def patch(body, content_type, query=""):
+                      req = urllib.request.Request(url + query, data=json.dumps(body).encode(), method="PATCH",
+                                                   headers={"Content-Type": content_type, "Authorization": "Bearer " + token})
+                      urllib.request.urlopen(req, timeout=30, context=ctx).read()
+                  patch({"apiVersion": "coordination.k8s.io/v1", "kind": "Lease",
+                         "metadata": {"name": name, "labels": {"app.kubernetes.io/name": "restore-test"}}},
+                        "application/apply-patch+yaml", "?fieldManager=restore-test-lease")
+                  patch({"spec": spec}, "application/merge-patch+json")
                   print(f"restore-test: {name}: {holder}")
                   PY
                   lease() { python3 /tmp/lease.py "restore-test-{{ $v.claim }}" "$@"; }
