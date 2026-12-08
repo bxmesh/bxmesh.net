@@ -24,16 +24,17 @@ site:
     cpuTarget: 50m
     scaleDownWindowSeconds: 300
   # From the 8 December 2026 review (cluster-docs O1209): request the settled minimum (median of
-  # daily lows), limit the peak plus a fifth; figures in cluster-docs docs/reports/resources-2026-12-08.md.
+  # daily lows), limit twice the peak (O1210); figures in cluster-docs docs/reports/resources-2026-12-08.md.
   # The CPU limit stays at 1, above the autoscaler's cpuTarget (50m a pod): at the review's 50m
-  # the pods could never average more than the target, and the site would never scale out.
+  # (the floor; twice the peak is less) the pods could never average more than the target, and
+  # the site would never scale out.
   resources:
     requests:
       cpu: 5m
       memory: 48Mi
     limits:
       cpu: "1"
-      memory: 64Mi
+      memory: 96Mi
 
 # The backbone list on /repeaters/ (backbone/backbone.py), beside nginx in each site pod.
 backbone:
@@ -43,14 +44,14 @@ backbone:
   corescopeUrl: https://corescope.bxmesh.net
   intervalSeconds: 600
   # From the 8 December 2026 review (cluster-docs O1209): request the settled minimum (median of
-  # daily lows), limit the peak plus a fifth; figures in cluster-docs docs/reports/resources-2026-12-08.md.
+  # daily lows), limit twice the peak (O1210); figures in cluster-docs docs/reports/resources-2026-12-08.md.
   resources:
     requests:
       cpu: 5m
       memory: 16Mi
     limits:
       cpu: 200m
-      memory: 48Mi
+      memory: 80Mi
 
 # The observers app: apply for an MQTT login (/join), approvals (/admin, behind Cloudflare Access).
 # Exactly one pod, never two at once: one SQLite file and one poller. Off on the dev site and the
@@ -62,14 +63,14 @@ observers:
     repository: ghcr.io/bxmesh/bxmesh.net/observers
     tag: "b67142c1d9ae193f17db45ad41ace3876a375ca1"  # CI writes the commit SHA here, on the pull request that changed observers/ (O14)
   # From the 8 December 2026 review (cluster-docs O1209): request the settled minimum (median of
-  # daily lows), limit the peak plus a fifth; figures in cluster-docs docs/reports/resources-2026-12-08.md.
+  # daily lows), limit twice the peak (O1210); figures in cluster-docs docs/reports/resources-2026-12-08.md.
   resources:
     requests:
       cpu: 5m
       memory: 64Mi
     limits:
-      cpu: 50m
-      memory: 112Mi
+      cpu: 85m
+      memory: 192Mi
   # Non-secret settings (services.yml's env), now on bxmesh.net's own paths.
   env:
     # EMQX's REST API, in CoreScope's namespace (corescope.bxmesh.net's chart, Service emqx).
