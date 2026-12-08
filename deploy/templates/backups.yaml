@@ -241,24 +241,34 @@ spec:
                   import json, os, sqlite3, stat, sys
                   nodes = (json.loads(line) for line in open(sys.argv[1]))
                   want = sum(1 for n in nodes if n.get("struct_type") == "node" and n.get("type") == "file")
-                  got, dbs, bad = 0, 0, []
-                  for root, _, files in os.walk(sys.argv[2]):
-                      for f in files:
+                  # Every file counted, and every database found, before any is opened. A database
+                  # backed up while its app had it open comes back with its -wal and -shm: opening it
+                  # replays the WAL and closing it deletes both, which a walk still going then misses
+                  # (8 December 2026: FileNotFoundError on a -shm or -wal). The check is unchanged:
+                  # each database, its WAL replayed as the app would, must pass integrity_check.
+                  files, dbs, bad = [], [], []
+                  for root, _, names in os.walk(sys.argv[2]):
+                      for f in names:
                           p = os.path.join(root, f)
                           if not stat.S_ISREG(os.lstat(p).st_mode):
                               continue
-                          got += 1
+                          files.append(p)
                           with open(p, "rb") as fh:
-                              if fh.read(16) != b"SQLite format 3\x00":
-                                  continue
-                          dbs += 1
+                              if fh.read(16) == b"SQLite format 3\x00":
+                                  dbs.append(p)
+                  got = len(files)
+                  for p in dbs:
+                      try:
+                          con = sqlite3.connect(p)
                           try:
-                              result = sqlite3.connect(p).execute("PRAGMA integrity_check").fetchall()
-                          except sqlite3.DatabaseError as e:
-                              result = [(str(e),)]
-                          if result != [("ok",)]:
-                              bad.append(f"{p}: {result[:3]}")
-                  print(f"restore-test: {got} files restored, {want} in the snapshot; {dbs} SQLite databases checked")
+                              result = con.execute("PRAGMA integrity_check").fetchall()
+                          finally:
+                              con.close()
+                      except sqlite3.DatabaseError as e:
+                          result = [(str(e),)]
+                      if result != [("ok",)]:
+                          bad.append(f"{p}: {result[:3]}")
+                  print(f"restore-test: {got} files restored, {want} in the snapshot; {len(dbs)} SQLite databases checked")
                   if got != want:
                       sys.exit("restore-test: the restored files don't match the snapshot's count")
                   if bad:
