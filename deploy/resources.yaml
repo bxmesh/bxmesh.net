@@ -1,0 +1,54 @@
+# Every container's CPU and memory requests and limits, and nothing else: a second values file,
+# read by Argo CD after values.yaml (cluster-docs docs/resources-weekly-review.md, "Where the
+# figures live"). Written by the weekly resources review. The `# review:` line above each block
+# names the container it is for, as <namespace>/<workload>/<container>; a `# review: keep` line
+# marks a figure tied to something else, which the review never lowers.
+# Figures: request the settled minimum (median of daily lows), limit twice the peak (O1209,
+# O1210); the latest review's are in cluster-docs docs/reports/.
+#
+# The same file serves the dev site (dmz-bxmesh-dev) and the previews (dmz-bxmesh-preview):
+# values-dev.yaml and values-preview.yaml set no requests or limits of their own.
+
+site:
+  # review: dmz-bxmesh/site/nginx
+  # review: keep limit, CPU 1 stays above the autoscaler's cpuTarget (50m a pod, values.yaml): at the review's 50m the pods could never average more than the target, and the site would never scale out
+  resources:
+    requests:
+      cpu: 5m
+      memory: 48Mi
+    limits:
+      cpu: "1"
+      memory: 96Mi
+
+backbone:
+  # review: dmz-bxmesh/site/backbone
+  resources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
+    limits:
+      cpu: 200m
+      memory: 80Mi
+
+observers:
+  # review: dmz-bxmesh/observers/observers
+  resources:
+    requests:
+      cpu: 5m
+      memory: 64Mi
+    limits:
+      cpu: 85m
+      memory: 192Mi
+
+backups:
+  # VolSync's restic mover, one Job per volume (backups.volumes in values.yaml). No requests.
+  # review: dmz-bxmesh/volsync-src-observers-data/restic
+  moverResources:
+    limits: {cpu: "2", memory: 2Gi}
+  restoreTest:
+    # A holding value from the 8 December 2026 review (one run so far): the request from that run,
+    # the limits not lowered until there is a week of runs.
+    # review: dmz-bxmesh/restore-test-observers-data/restore-test
+    resources:
+      requests: {cpu: 5m, memory: 16Mi}
+      limits: {cpu: "2", memory: 2Gi}
