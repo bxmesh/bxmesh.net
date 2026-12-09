@@ -23,18 +23,7 @@ site:
     # than 1m a pod. 50m is far above that, so it scales out only on a real surge.
     cpuTarget: 50m
     scaleDownWindowSeconds: 300
-  # From the 8 December 2026 review (cluster-docs O1209): request the settled minimum (median of
-  # daily lows), limit twice the peak (O1210); figures in cluster-docs docs/reports/resources-2026-12-08.md.
-  # The CPU limit stays at 1, above the autoscaler's cpuTarget (50m a pod): at the review's 50m
-  # (the floor; twice the peak is less) the pods could never average more than the target, and
-  # the site would never scale out.
-  resources:
-    requests:
-      cpu: 5m
-      memory: 48Mi
-    limits:
-      cpu: "1"
-      memory: 96Mi
+  # Its requests and limits are in resources.yaml, its CPU limit kept above cpuTarget.
 
 # The backbone list on /repeaters/ (backbone/backbone.py), beside nginx in each site pod.
 backbone:
@@ -43,15 +32,7 @@ backbone:
     tag: "9ad46cfa29c317c84ce88db76d6c080a80c90311"  # CI writes the commit SHA here, on the pull request that changed backbone/ (O14)
   corescopeUrl: https://corescope.bxmesh.net
   intervalSeconds: 600
-  # From the 8 December 2026 review (cluster-docs O1209): request the settled minimum (median of
-  # daily lows), limit twice the peak (O1210); figures in cluster-docs docs/reports/resources-2026-12-08.md.
-  resources:
-    requests:
-      cpu: 5m
-      memory: 16Mi
-    limits:
-      cpu: 200m
-      memory: 80Mi
+  # Its requests and limits are in resources.yaml.
 
 # The observers app: apply for an MQTT login (/join), approvals (/admin, behind Cloudflare Access).
 # Exactly one pod, never two at once: one SQLite file and one poller. Off on the dev site and the
@@ -62,15 +43,7 @@ observers:
   image:
     repository: ghcr.io/bxmesh/bxmesh.net/observers
     tag: "b67142c1d9ae193f17db45ad41ace3876a375ca1"  # CI writes the commit SHA here, on the pull request that changed observers/ (O14)
-  # From the 8 December 2026 review (cluster-docs O1209): request the settled minimum (median of
-  # daily lows), limit twice the peak (O1210); figures in cluster-docs docs/reports/resources-2026-12-08.md.
-  resources:
-    requests:
-      cpu: 5m
-      memory: 64Mi
-    limits:
-      cpu: 85m
-      memory: 192Mi
+  # Its requests and limits are in resources.yaml.
   # Non-secret settings (services.yml's env), now on bxmesh.net's own paths.
   env:
     # EMQX's REST API, in CoreScope's namespace (corescope.bxmesh.net's chart, Service emqx).
@@ -169,12 +142,7 @@ backups:
     storageClassName: ceph-block
     accessModes: [ReadWriteOnce]
     capacity: 1Gi
-  # The movers' limits (as cluster-platform #104 for Prometheus'): restic sizes its workers by
-  # the CPUs it sees, and with no CPU limit it sees the whole node (48 on the R430) and was
-  # OOM-killed at 1Gi. Go takes its GOMAXPROCS from the CPU limit, so 2 CPUs mean 2 workers. Every
-  # volume here is well under 100 GB and 10,000 files, so 2Gi is ample. No requests, as before.
-  moverResources:
-    limits: {cpu: "2", memory: 2Gi}
+  # The movers' limits (moverResources) are in resources.yaml.
   # Every volume: 30 daily copies (R15), pruned weekly.
   retain:
     daily: 30
@@ -189,12 +157,7 @@ backups:
     # VolSync's own image, the release cluster-platform installs (volsync/), pinned by tag and
     # digest (quay.io, read 4 November 2026): the same restic as the movers.
     image: quay.io/backube/volsync:0.17.0@sha256:bbc884d4fa108534260025bf1255a1010ebb6bb8dac9ba4f4a77f437ca7f8fbd
-    # From the 8 December 2026 review (cluster-docs O1209), a holding value (one run so far): the
-    # request from that run, the limits not lowered until there is a week of runs.
-    resources:
-      requests: {cpu: 5m, memory: 16Mi}
-      # The same CPU limit as the movers: it bounds restic's workers.
-      limits: {cpu: "2", memory: 2Gi}
+    # Its requests and limits are in resources.yaml.
 
 # Pod priority (cluster-platform priority-classes/): the public site and its observers app at
 # apps-critical, above the other apps (the owner, 3 December 2026). values-dev.yaml and
