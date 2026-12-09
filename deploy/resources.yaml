@@ -43,14 +43,12 @@ observers:
 backups:
   # VolSync's restic mover, one Job per volume (backups.volumes in values.yaml). No requests.
   # review: dmz-bxmesh/volsync-src-observers-data/restic
-  # review: keep limit, CPU 2: Go takes restic's GOMAXPROCS from the CPU limit, so 2 CPUs mean 2 workers; with none it saw the whole node and was OOM-killed at 1Gi (cluster-platform #104)
   moverResources:
     limits: {cpu: "2", memory: 2Gi}
   restoreTest:
     # A holding value from the 8 December 2026 review (one run so far): the request from that run,
     # the limits not lowered until there is a week of runs.
     # review: dmz-bxmesh/restore-test-observers-data/restore-test
-    # review: keep limit, CPU 2, the movers' own: it bounds restic's workers
     resources:
       requests: {cpu: 5m, memory: 16Mi}
       limits: {cpu: "2", memory: 2Gi}
