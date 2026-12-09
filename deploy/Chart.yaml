@@ -8,5 +8,5 @@ dependencies:
   # charts/backups; the review of 26 November 2026, E1), from Harbor, the cluster's own registry
   # (cluster-docs: docs/harbor.md); the same chart is on GHCR, oci://ghcr.io/zindello-cluster/charts.
   - name: backups
-    version: 0.1.4
+    version: 0.1.5
     repository: oci://10.96.0.22:5000/zindello-cluster/charts
